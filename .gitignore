@@ -11,3 +11,6 @@
 # Editor and IDE directories
 .vscode/
 .idea/
+
+# The PlainProse style, fetched by `just prose` (vale sync)
+.vale/styles/PlainProse/

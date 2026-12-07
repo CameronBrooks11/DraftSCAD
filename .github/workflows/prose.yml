@@ -1,0 +1,43 @@
+# Prose workflow: runs `just prose` (snippets/just/prose.just) with Vale pinned by
+# checksum. Copy to .github/workflows/prose.yml once the repo promotes a PlainProse
+# rule to an error in .vale.ini; warnings alone never fail it. See
+# docs/prose-checks.md.
+
+name: Prose
+
+# Pull requests only, like check.yml: with "require branches to be up to date"
+# on, a run on push to main would re-prove the PR run on an identical tree.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  prose:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Pinned by checksum. Keep it on the Vale release used locally, and update the
+      # version and sha256 together.
+      - name: Install Vale
+        env:
+          VALE_VERSION: "3.28.1"
+          VALE_SHA256: "068954ad869ebec24b8dec6ebcd1cbb1fd5f5a83e966a35baedfae8b2cdc093a"
+        run: |
+          set -euo pipefail
+          tarball="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}/${tarball}"
+          echo "${VALE_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" vale
+          sudo install -m 755 "$RUNNER_TEMP/vale" /usr/local/bin/vale
+          vale --version
+
+      - name: Install just
+        uses: extractions/setup-just@v4
+
+      - name: Prose
+        run: just prose

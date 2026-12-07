@@ -38,3 +38,14 @@ fmt:
 # Check the .scad sources are formatted, without changing them
 fmt-check:
     git ls-files -z '*.scad' | xargs -0 -r -n1 topiary format --check
+
+# Markdown tracked by git, plus untracked files that are not ignored.
+prose_files := "git ls-files -z --cached --others --exclude-standard -- '*.md'"
+
+# Fetch the style pinned in .vale.ini into .vale/styles (needs network).
+prose-sync:
+    vale sync
+
+# Check prose with Vale.
+prose: prose-sync
+    {{ prose_files }} | xargs -0 -r vale
